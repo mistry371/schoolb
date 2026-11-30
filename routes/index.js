@@ -115,7 +115,10 @@ router.get('/export/:entity', authenticate, exportController.exportCsv);
 // Enterprise LMS Suite
 router.get('/lms/overview', authenticate, lmsController.getLmsOverview);
 router.post('/lms/courses', authenticate, requireRole('Admin', 'Principal', 'Teacher'), lmsController.createCourse);
+router.put('/lms/courses/:id', authenticate, requireRole('Admin', 'Principal', 'Teacher'), lmsController.updateCourse);
+router.delete('/lms/courses/:id', authenticate, requireRole('Admin', 'Principal'), lmsController.deleteCourse);
 router.post('/lms/orders/checkout', authenticate, lmsController.checkoutOrder);
+router.post('/lms/orders/:id/refund', authenticate, requireRole('Admin', 'Finance'), lmsController.refundOrder);
 router.post('/lms/certificates/issue', authenticate, requireRole('Admin', 'Principal', 'Teacher'), lmsController.issueCertificate);
 
 module.exports = router;

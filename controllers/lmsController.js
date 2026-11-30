@@ -43,7 +43,7 @@ function getLmsOverview(req, res, next) {
     const courses = db.prepare('SELECT * FROM lms_courses ORDER BY created_at DESC').all();
     const orders = db.prepare('SELECT * FROM lms_orders ORDER BY created_at DESC').all();
     const certs = db.prepare('SELECT * FROM lms_certificates ORDER BY issued_at DESC').all();
-    const revenue = orders.reduce((s, o) => s + Number(o.amount || 0), 0);
+    const revenue = orders.filter(o => o.status !== 'Refunded').reduce((s, o) => s + Number(o.amount || 0), 0);
     res.json({
       success: true,
       kpi: {
@@ -76,6 +76,31 @@ function createCourse(req, res, next) {
   }
 }
 
+function updateCourse(req, res, next) {
+  try {
+    ensureLmsTables();
+    const { id } = req.params;
+    const existing = db.prepare('SELECT * FROM lms_courses WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ success: false, message: 'Course not found' });
+    const { title = existing.title, status = existing.status, visibility = existing.visibility, price = existing.price } = req.body;
+    db.prepare('UPDATE lms_courses SET title = ?, status = ?, visibility = ?, price = ? WHERE id = ?')
+      .run(title, status, visibility, Number(price), id);
+    res.json({ success: true, data: db.prepare('SELECT * FROM lms_courses WHERE id = ?').get(id) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+function deleteCourse(req, res, next) {
+  try {
+    ensureLmsTables();
+    db.prepare('DELETE FROM lms_courses WHERE id = ?').run(req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
 function checkoutOrder(req, res, next) {
   try {
     ensureLmsTables();
@@ -88,6 +113,16 @@ function checkoutOrder(req, res, next) {
     }
     const order = db.prepare('SELECT * FROM lms_orders WHERE id = ?').get(id);
     res.status(201).json({ success: true, message: `Payment confirmed via ${gateway}`, data: order });
+  } catch (err) {
+    next(err);
+  }
+}
+
+function refundOrder(req, res, next) {
+  try {
+    ensureLmsTables();
+    db.prepare(`UPDATE lms_orders SET status = 'Refunded' WHERE id = ?`).run(req.params.id);
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }
@@ -112,6 +147,9 @@ function issueCertificate(req, res, next) {
 module.exports = {
   getLmsOverview,
   createCourse,
+  updateCourse,
+  deleteCourse,
   checkoutOrder,
+  refundOrder,
   issueCertificate
 };
