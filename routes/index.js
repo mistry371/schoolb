@@ -25,6 +25,7 @@ const reportsController = require('../controllers/reportsController');
 const searchController = require('../controllers/searchController');
 const syncController = require('../controllers/syncController');
 const exportController = require('../controllers/exportController');
+const lmsController = require('../controllers/lmsController');
 
 const { authenticate, requireRole } = require('../middleware/auth');
 
@@ -110,5 +111,11 @@ router.post('/sync', authenticate, requireRole('Admin'), syncController.importDu
 
 // CSV Export
 router.get('/export/:entity', authenticate, exportController.exportCsv);
+
+// Enterprise LMS Suite
+router.get('/lms/overview', authenticate, lmsController.getLmsOverview);
+router.post('/lms/courses', authenticate, requireRole('Admin', 'Principal', 'Teacher'), lmsController.createCourse);
+router.post('/lms/orders/checkout', authenticate, lmsController.checkoutOrder);
+router.post('/lms/certificates/issue', authenticate, requireRole('Admin', 'Principal', 'Teacher'), lmsController.issueCertificate);
 
 module.exports = router;
